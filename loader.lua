@@ -1,4 +1,3 @@
-```lua
 -- // BEDWARS ULTIMATE SCRIPT BY JOSHMAKESCASH (ENHANCED)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -23,58 +22,99 @@ local Settings = {
 
 -- // VARIABLES
 local lastClickTime = 0
-local Character = LocalPlayer.Character
-if not Character then Character = Players.LocalPlayer.CharacterAdded:Wait() end
-local RootPart = Character:WaitForChild("HumanoidRootPart")
-local Humanoid = Character:WaitForChild("Humanoid")
+
+wait() -- Wait for everything to load
+
+local Character 
+while not Character do 
+    wait(0.1) 
+    if LocalPlayer.Character then 
+        Character = LocalPlayer.Character 
+        break 
+    end 
+end 
+
+local RootPart 
+while not RootPart do 
+    wait(0.1) 
+    if Character:FindFirstChild("HumanoidRootPart") then 
+        RootPart = Character.HumanoidRootPart 
+        break 
+    end 
+end 
+
+local Humanoid  
+while not Humanoid do  
+    wait(0.1)  
+    if Character:FindFirstChild("Humanoid") then  
+        Humanoid = Character.Humanoid  
+        break  
+    end  
+end  
 
 -- // VELOCITY / NO KNOCKBACK FIX (ENHANCED)
 -- Instead of setting velocity to 0 (which causes jitter), we use a BodyVelocity that resists knockback but allows movement
-local bodyVel = Instance.new("BodyVelocity", RootPart)
-bodyVel.Velocity = Vector3.new(0, 0, 0)
-bodyVel.MaxForce = Vector3.new(100000, 100000, 100000)
-bodyVel.Name = "KBFix"
+if not RootPart:FindFirstChild("KBFix") then  
+local bodyVel = Instance.new("BodyVelocity", RootPart)  
+bodyVel.Velocity = Vector3.new(0, 0, 0)  
+bodyVel.MaxForce = Vector3.new(100000, 100000, 100000)  
+bodyVel.Name = "KBFix"  
+end  
 
 -- Update KB Fix when character moves
 Humanoid.Running:Connect(function(speed)
     if speed > 0 and Settings.NoKnockback then
-        bodyVel.Velocity = Vector3.new(0, 0, 0) -- Keep grounded
-    end
+        local kbFix2   
+        while not kbFix2 do   
+            wait(0.1)   
+            if RootPart:FindFirstChild("KBFix") then   
+                kbFix2=RootPart.KBFix   
+                break   
+            end   
+        end  
+
+        kbFix2.Velocity=Vector3.new(0, 0, 0)--Keep grounded   
+	end       
 end)
 
 -- // KILL AURA LOGIC (ENHANCED)
 RunService.RenderStepped:Connect(function()
-    if not Settings.KillAura then return end
-    
-    local currentTime = tick()
-    if currentTime - lastClickTime < (1 / Settings.CPS) then return end
+	if not Settings.KillAura then return end
+	
+	local currentTime=tick()
+	if currentTime-lastClickTime<(1/Settings.CPS)then return end
+	
+	-- Raycast from camera center in a cone (Voidware style)
+	local rayOrigin=Camera.CFrame.Position
+	
+	---Left offset ray---
+	local rayDirection2=Camera.CFrame.LookVector*Settings.AuraRange*CFrame.new(-7,-15,-6).LookVector
+	
+	---Right offset ray---
+	local rayDirection3=Camera.CFrame.LookVector*Settings.AuraRange*CFrame.new(7,-15,-6).LookVector
+	
+	---Center---
+	local rayDirection1=Camera.CFrame.LookVector*Settings.AuraRange*CFrame.new(0,-15,-4).LookVector 
+	
+	local raycastParams=RaycastParams.new()
+	raycastParams.FilterDescendantsInstances={Character}
+	raycastParams.FilterType=Enum.RaycastFilterType.Exclude
 
-    -- Raycast from camera center in a cone (Voidware style)
-    local rayOrigin = Camera.CFrame.Position
-    local rayDirection1 = Camera.CFrame.LookVector * Settings.AuraRange
-    local rayDirection2 = Camera.CFrame.LookVector * Settings.AuraRange * CFrame.new(0.5, 0, 0).LookVector -- Left offset ray
-    local rayDirection3 = Camera.CFrame.LookVector * Settings.AuraRange * CFrame.new(-0.5, 0, 0).LookVector -- Right offset ray
-    
-    local raycastParams1 = RaycastParams.new()
-    raycastParams1.FilterDescendantsInstances = {Character}
-    raycastParams1.FilterType = Enum.RaycastFilterType.Exclude
+	local result1=workspace:Raycast(rayOrigin+rayDirection1.Unit*4(rayDirection1.Unit),rayDirection1*45(raycastParams))
+	local result2=workspace:Raycast(rayOrigin+rayDirection2.Unit*4(rayDirection2.Unit),rayDirection2*45(raycastParams))
+	local result3=workspace:Raycast(rayOrigin+rayDirection3.Unit*4(rayDirection3.Unit),rayDirection3*45(raycastParams))
 
-    local result1 = workspace:Raycast(rayOrigin, rayDirection1, raycastParams1)
-    local result2 = workspace:Raycast(rayOrigin, rayDirection2, raycastParams1)
-    local result3 = workspace:Raycast(rayOrigin, rayDirection3, raycastParams1)
+	local targets={}
+	
+	if result1 and result1.Instance then    
+	    table.insert(targets,result1.Instance.Parent)
+	end
+    
+	if result2 and result2.Instance then    
+	    table.insert(targets,result2.Instance.Parent)
+	end
+    
+	if result3 and result3.Instance then    
+	    table.insert(targets,result3.Instance.Parent)
+	end
 
-    local targets = {}
-    
-    if result1 and result1.Instance then
-        table.insert(targets, result1.Instance.Parent)
-    end
-    
-    if result2 and result2.Instance then
-        table.insert(targets, result2.Instance.Parent)
-    end
-    
-    if result3 and result3.Instance then
-        table.insert(targets, result3.Instance.Parent)
-    end
-
-   
