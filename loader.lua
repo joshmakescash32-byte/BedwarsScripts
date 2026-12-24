@@ -1,3 +1,4 @@
+```lua
 -- // BEDWARS ULTIMATE SCRIPT BY JOSHMAKESCASH (ENHANCED)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -14,27 +15,30 @@ local Settings = {
     TeamProtection = true, -- Don't hit teammates
     NoKnockback = true,
     AutoBridge = true,
-    BridgeMaterial = Enum.Material.Concrete, 
-    AutoHeal = true, 
-    AutoBuyArmor = true, 
-    AutoSword = true, 
+    BridgeMaterial = Enum.Material.Concrete, -- Or Wood, Stone, etc.
+    AutoHeal = true, -- Heal when low HP
+    AutoBuyArmor = true, -- Buy armor when available
+    AutoSword = true, -- Switch to best sword when picked up
 }
 
 -- // VARIABLES
 local lastClickTime = 0
-local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Character = LocalPlayer.Character
+if not Character then Character = Players.LocalPlayer.CharacterAdded:Wait() end
 local RootPart = Character:WaitForChild("HumanoidRootPart")
 local Humanoid = Character:WaitForChild("Humanoid")
 
 -- // VELOCITY / NO KNOCKBACK FIX (ENHANCED)
+-- Instead of setting velocity to 0 (which causes jitter), we use a BodyVelocity that resists knockback but allows movement
 local bodyVel = Instance.new("BodyVelocity", RootPart)
 bodyVel.Velocity = Vector3.new(0, 0, 0)
 bodyVel.MaxForce = Vector3.new(100000, 100000, 100000)
 bodyVel.Name = "KBFix"
 
+-- Update KB Fix when character moves
 Humanoid.Running:Connect(function(speed)
-    if speed > 0 and Settings.NoKnoback then
-        bodyVel.Velocity = Vector3.new(0, 0, 0) 
+    if speed > 0 and Settings.NoKnockback then
+        bodyVel.Velocity = Vector3.new(0, 0, 0) -- Keep grounded
     end
 end)
 
@@ -45,30 +49,32 @@ RunService.RenderStepped:Connect(function()
     local currentTime = tick()
     if currentTime - lastClickTime < (1 / Settings.CPS) then return end
 
+    -- Raycast from camera center in a cone (Voidware style)
     local rayOrigin = Camera.CFrame.Position
     local rayDirection1 = Camera.CFrame.LookVector * Settings.AuraRange
-    local rayDirection2 = (Camera.CFrame * CFrame.Angles(0, math.rad(15), 0)).LookVector * Settings.AuraRange
-    local rayDirection3 = (Camera.CFrame * CFrame.Angles(0, math.rad(-15), 0)).LookVector * Settings.AuraRange
+    local rayDirection2 = Camera.CFrame.LookVector * Settings.AuraRange * CFrame.new(0.5, 0, 0).LookVector -- Left offset ray
+    local rayDirection3 = Camera.CFrame.LookVector * Settings.AuraRange * CFrame.new(-0.5, 0, 0).LookVector -- Right offset ray
     
-    local raycastParams = RaycastParams.new()
-    raycastParams.FilterDescendantsInstances = {Character}
-    raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+    local raycastParams1 = RaycastParams.new()
+    raycastParams1.FilterDescendantsInstances = {Character}
+    raycastParams1.FilterType = Enum.RaycastFilterType.Exclude
 
-    local result1 = workspace:Raycast(rayOrigin, rayDirection1, raycastParams)
-    local result2 = workspace:Raycast(rayOrigin, rayDirection2, raycastParams)
-    local result3 = workspace:Raycast(rayOrigin, rayDirection3, raycastParams)
+    local result1 = workspace:Raycast(rayOrigin, rayDirection1, raycastParams1)
+    local result2 = workspace:Raycast(rayOrigin, rayDirection2, raycastParams1)
+    local result3 = workspace:Raycast(rayOrigin, rayDirection3, raycastParams1)
 
-    local target = nil
-    if result1 and result1.Instance then target = result1.Instance.Parent end
-    if not target and result2 and result2.Instance then target = result2.Instance.Parent end
-    if not target and result3 and result3.Instance then target = result3.Instance.Parent end
-
-    if target and target:FindFirstChild("Humanoid") then
-        if not Settings.TeamProtection or target.Team ~= LocalPlayer.Team then
-            ReplicatedStorage.Events.Attack:FireServer(target)
-            lastClickTime = currentTime
-        end
+    local targets = {}
+    
+    if result1 and result1.Instance then
+        table.insert(targets, result1.Instance.Parent)
     end
-end)
+    
+    if result2 and result2.Instance then
+        table.insert(targets, result2.Instance.Parent)
+    end
+    
+    if result3 and result3.Instance then
+        table.insert(targets, result3.Instance.Parent)
+    end
 
-print("Josh's Enhanced Bedwars Script Loaded Successfully!")
+   
